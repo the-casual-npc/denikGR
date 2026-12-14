@@ -300,7 +300,12 @@ a {
     transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
-.block-item textarea { height: 110px; resize: vertical; }
+.block-item textarea {
+    height: auto;
+    min-height: 110px;
+    resize: none;
+    overflow: hidden; /* no scrollbar, the height follows the text */
+}
 
 /* ==========================================================================
    5. CONTROL PANEL & SUBMISSIONS
@@ -750,12 +755,12 @@ nav a:hover {
 }
 
 /* ==========================================================================
-   12. "PROPOJENÍ" SECTION (anecdotes + people side by side)
+   12. "PROPOJENÍ" SECTION (anecdotes + people + banners in thirds)
    ========================================================================== */
 .relations-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
     margin: 15px 0 40px;
     border-top: 2px dashed var(--border-color);
     padding-top: 25px;
@@ -771,29 +776,28 @@ nav a:hover {
     min-width: 0;
 }
 
-.relations-col-title {
-    text-transform: uppercase;
-    font-size: 0.8rem;
-    font-weight: bold;
-    letter-spacing: 0.5px;
-    color: var(--meta-text);
-    margin-bottom: 12px;
-}
-
 .relations-list {
     margin-bottom: 12px;
 }
 
-/* The panel sticks to the bottom so both columns line up */
+/* Identical panels: same fixed height, content centered, pinned to the bottom */
 .relations-col .polished-control-panel {
     margin: auto 0 0;
-    padding: 16px;
+    padding: 16px 12px;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.relations-col .polished-control-panel .panel-title {
+    letter-spacing: 0.4px;
 }
 
 .relations-col .action-node-btn {
     width: 100%;
     justify-content: center;
-    padding: 10px 12px;
+    padding: 10px 8px;
 }
 
 .relations-col .selected-relation-block {
@@ -801,8 +805,23 @@ nav a:hover {
     padding: 10px 12px;
 }
 
-.relations-col .relation-id-label {
-    display: none;
+.relation-id-label,
+.relation-title-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.relation-id-label {
+    color: var(--meta-text);
+}
+
+.relation-title-label {
+    font-weight: 600;
+    color: var(--text-color);
 }
 
 /* ==========================================================================
@@ -868,4 +887,71 @@ nav a:hover {
 
 .selected-relation-block.person-relation {
     border-left-color: var(--accent, var(--link-hover));
+}
+
+/* Selected player: name in the accent color */
+.selected-relation-block.person-relation .person-row-name {
+    color: var(--accent, var(--text-color));
+}
+
+/* Banner thumbnails are wide */
+.popup-banner-thumb {
+    width: 90px;
+    height: 50px;
+}
+
+/* Room for the 1px lift on hover, so the first and last rows aren't clipped
+   by the scroll container (applies to all popups) */
+#popupArticlesGrid,
+#popupAnecdotesGrid,
+#popupPeopleGrid,
+#popupBannersGrid {
+    padding: 4px 8px 4px 4px !important;
+}
+
+/* ==========================================================================
+   14. BLOCK REORDERING + DRAFT NOTICE
+   ========================================================================== */
+.block-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.move-block-btn {
+    width: 28px;
+    height: 28px;
+    background: var(--bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 0.7rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.move-block-btn:hover:not(:disabled) {
+    border-color: var(--text-color);
+}
+
+.move-block-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.draft-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-left: 5px solid var(--link-hover);
+    border-radius: 0 6px 6px 0;
+    padding: 10px 14px;
+    margin-bottom: 22px;
+    font-size: 0.85rem;
+    color: var(--meta-text);
 }

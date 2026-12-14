@@ -6,6 +6,7 @@ let blockCounter = 0;
 let attachedArticleIds = new Set();
 let attachedAnecdoteIds = new Set();
 let attachedPersonUids = new Set();
+let attachedBannerIds = new Set();
 
 // Edit mode state (null = the form is creating something new)
 let editingArticleId = null;
@@ -77,6 +78,7 @@ function showWorkspace(mode) {
     document.getElementById('coverCaption').required = (mode === 'article');
     document.getElementById('coverImageFile').required = (mode === 'article' && !editingArticleId);
     document.getElementById('anecdoteFile').required = !editingAnecdoteId;
+    if (mode === 'article') resizeAllTextareas();
 }
 
 window.switchEditorMode = function(mode) {
@@ -267,14 +269,9 @@ function selectAnecdoteRelation(anecdote) {
     // Separate prefix from the article relations so IDs never collide in the DOM
     block.id = `rel_anecdote_block_${anecdote.id}`;
 
-    const thumb = createAnecdoteThumb(anecdote, null, 'width:40px; height:40px; object-fit:cover; border-radius:3px;');
-
-    const title = document.createElement('div');
-    title.style.cssText = 'flex:1; font-size:0.85rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
-    title.textContent = `Anekdota od ${anecdote.author}`;
+    const thumb = createAnecdoteThumb(anecdote, null, 'width:40px; height:40px; object-fit:cover; border-radius:3px; flex-shrink:0;');
 
     const idLabel = document.createElement('div');
-    idLabel.style.cssText = 'font-size:0.75rem; color:var(--meta-text); margin-right:10px;';
     idLabel.className = 'relation-id-label';
     idLabel.textContent = `ID: ${anecdote.id}`;
 
@@ -285,7 +282,7 @@ function selectAnecdoteRelation(anecdote) {
     removeBtn.textContent = 'Odstranit';
     removeBtn.addEventListener('click', () => removeAnecdoteRelation(anecdote.id));
 
-    block.append(thumb, title, idLabel, removeBtn);
+    block.append(thumb, idLabel, removeBtn);
     relationWorkspace.appendChild(block);
 }
 
@@ -409,6 +406,10 @@ function selectPersonRelation(person) {
     block.id = `rel_person_block_${person.uid}`;
     if (person.profileColor) block.style.setProperty('--accent', person.profileColor);
 
+    const name = document.createElement('div');
+    name.className = 'person-row-name';
+    name.textContent = person.nickname;
+
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'remove-block-btn';
@@ -416,13 +417,117 @@ function selectPersonRelation(person) {
     removeBtn.textContent = 'Odstranit';
     removeBtn.addEventListener('click', () => removePersonRelation(person.uid));
 
-    block.append(createPersonAvatar(person, true), createPersonInfo(person), removeBtn);
+    block.append(name, removeBtn);
     document.getElementById('selectedPeopleWorkspace').appendChild(block);
 }
 
 window.removePersonRelation = function(uid) {
     attachedPersonUids.delete(uid);
     const targetBlock = document.getElementById(`rel_person_block_${uid}`);
+
+    if (targetBlock) {
+        targetBlock.classList.add('removing');
+        setTimeout(() => {
+            targetBlock.remove();
+        }, 200);
+    }
+};
+
+/* ==========================================================================
+   2D. BANNERS DIALOG POPUP SELECTION ENGINE (for the article form)
+   ========================================================================== */
+function toBanner(id, data) {
+    return {
+        id,
+        title: data.title || 'Bez názvu',
+        image: data.image || ''
+    };
+}
+
+window.openBannersPopup = async function() {
+    const popup = document.getElementById('bannersPopupModal');
+    const grid = document.getElementById('popupBannersGrid');
+    popup.style.display = 'flex';
+    grid.innerHTML = `<div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám bannery...</div>`;
+
+    try {
+        const snapshot = await db.collection("banners").get();
+        if (snapshot.empty) {
+            grid.innerHTML = `<div style="text-align:center; padding:20px;">Nenalezeny žádné bannery.</div>`;
+            return;
+        }
+
+        const banners = [];
+        snapshot.forEach(doc => {
+            if (attachedBannerIds.has(doc.id)) return;
+            banners.push(toBanner(doc.id, doc.data()));
+        });
+        banners.sort((a, b) => a.id.localeCompare(b.id));
+
+        grid.innerHTML = "";
+        banners.forEach(banner => {
+            const row = document.createElement('div');
+            row.className = 'popup-article-row';
+
+            const thumb = document.createElement('img');
+            thumb.className = 'popup-row-thumb popup-banner-thumb';
+            thumb.src = banner.image;
+            thumb.alt = 'Banner';
+
+            const title = document.createElement('div');
+            title.className = 'popup-row-title';
+            title.textContent = banner.title;
+
+            const badge = document.createElement('div');
+            badge.className = 'popup-row-badge';
+            badge.textContent = `ID: ${banner.id}`;
+
+            row.append(thumb, title, badge);
+            row.onclick = () => selectBannerRelation(banner);
+            grid.appendChild(row);
+        });
+
+        if (banners.length === 0) {
+            grid.innerHTML = `<div style="text-align:center; padding:20px; color:var(--meta-text);">Všechny dostupné bannery již byly připojeny.</div>`;
+        }
+
+    } catch (err) {
+        console.error("Banners popup build error:", err);
+        grid.innerHTML = `<div style="text-align:center; padding:20px; color:red;">Chyba při komunikaci s Firestore.</div>`;
+    }
+};
+
+window.closeBannersPopup = function() {
+    document.getElementById('bannersPopupModal').style.display = 'none';
+};
+
+function selectBannerRelation(banner) {
+    if (attachedBannerIds.has(banner.id)) return;
+    attachedBannerIds.add(banner.id);
+    closeBannersPopup();
+
+    const block = document.createElement('div');
+    block.className = 'selected-relation-block';
+    block.id = `rel_banner_block_${banner.id}`;
+
+    const title = document.createElement('div');
+    title.className = 'relation-title-label';
+    title.textContent = banner.title;
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'remove-block-btn';
+    removeBtn.style.cssText = 'background:none; color:#ff4d4d; border:1px solid #ffccd0; padding:4px 10px; font-size:0.7rem; cursor:pointer; border-radius:4px;';
+    removeBtn.textContent = 'Odstranit';
+    removeBtn.addEventListener('click', () => removeBannerRelation(banner.id));
+
+    block.append(title, removeBtn);
+    document.getElementById('selectedBannersWorkspace').appendChild(block);
+}
+
+window.removeBannerRelation = function(id) {
+    attachedBannerIds.delete(id);
+    const targetBlock = document.getElementById(`rel_banner_block_${id}`);
 
     if (targetBlock) {
         targetBlock.classList.add('removing');
@@ -633,6 +738,18 @@ function createBlockNode(type, data) {
     }
 
     blockWrapper.innerHTML = innerFormHTML;
+
+    // Move arrows next to the remove button
+    const meta = blockWrapper.querySelector('.block-meta');
+    const actions = document.createElement('div');
+    actions.className = 'block-actions';
+    actions.append(
+        createMoveButton('▲', 'Posunout nahoru', 'move-up-btn', () => moveBlockNode(uniqueId, -1)),
+        createMoveButton('▼', 'Posunout dolů', 'move-down-btn', () => moveBlockNode(uniqueId, 1)),
+        meta.querySelector('.remove-block-btn')
+    );
+    meta.appendChild(actions);
+
     workspace.appendChild(blockWrapper);
 
     // Prefill when editing
@@ -657,7 +774,67 @@ function createBlockNode(type, data) {
             blockWrapper.insertBefore(note, fileField);
         }
     }
+
+    blockWrapper.querySelectorAll('textarea').forEach(autoGrowTextarea);
+    refreshBlockMoveButtons();
+    return blockWrapper;
 }
+
+function createMoveButton(label, title, className, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `move-block-btn ${className}`;
+    btn.textContent = label;
+    btn.title = title;
+    btn.setAttribute('aria-label', title);
+    btn.addEventListener('click', onClick);
+    return btn;
+}
+
+function moveBlockNode(id, direction) {
+    const block = document.getElementById(id);
+    if (!block) return;
+
+    const sibling = direction < 0 ? block.previousElementSibling : block.nextElementSibling;
+    if (!sibling) return;
+
+    // Moving the node keeps what was typed (and any chosen file) intact
+    if (direction < 0) workspace.insertBefore(block, sibling);
+    else workspace.insertBefore(sibling, block);
+
+    refreshBlockMoveButtons();
+    block.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function refreshBlockMoveButtons() {
+    const blocks = workspace.querySelectorAll('.block-item');
+    blocks.forEach((block, index) => {
+        block.querySelector('.move-up-btn').disabled = (index === 0);
+        block.querySelector('.move-down-btn').disabled = (index === blocks.length - 1);
+    });
+}
+
+window.deleteBlockNode = function(id) {
+    const target = document.getElementById(id);
+    if (target) target.remove();
+    refreshBlockMoveButtons();
+};
+
+// Textareas grow with their text instead of showing a scrollbar
+function autoGrowTextarea(el) {
+    if (!el.offsetParent) return; // hidden workspace: measured again when it is shown
+    el.style.height = 'auto';
+    el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + 'px';
+}
+
+function resizeAllTextareas() {
+    workspace.querySelectorAll('textarea').forEach(autoGrowTextarea);
+}
+
+workspace.addEventListener('input', (e) => {
+    if (e.target.tagName === 'TEXTAREA') autoGrowTextarea(e.target);
+});
+window.addEventListener('resize', resizeAllTextareas);
 
 window.deleteBlockNode = function(id) {
     const target = document.getElementById(id);
@@ -759,7 +936,8 @@ if (modularArticleForm) {
                 coverCaption: finalCoverCaption,
                 blocks: blocksPayloadArray,
                 "Related anecdotes": Array.from(attachedAnecdoteIds),
-                "Related people": Array.from(attachedPersonUids)
+                "Related people": Array.from(attachedPersonUids),
+                banners: Array.from(attachedBannerIds)
             };
 
             if (isEditing) {
@@ -794,6 +972,8 @@ if (modularArticleForm) {
                     date: firebase.firestore.Timestamp.now()
                 });
 
+                draftSaveDisabled = true; // stops a pending autosave from bringing the draft back
+                await clearArticleDraft();
                 window.location.href = "index.html";
             }
 
@@ -813,6 +993,9 @@ function resetArticleForm() {
     editingArticleCoverUrl = null;
     editingArticleOriginalUrls = [];
 
+    clearArticleDraft();
+    hideDraftNotice();
+
     document.getElementById('modularArticleForm').reset();
     workspace.innerHTML = '';
     createBlockNode('paragraph');
@@ -820,6 +1003,8 @@ function resetArticleForm() {
     document.getElementById('selectedAnecdotesWorkspace').innerHTML = '';
     attachedPersonUids = new Set();
     document.getElementById('selectedPeopleWorkspace').innerHTML = '';
+    attachedBannerIds = new Set();
+    document.getElementById('selectedBannersWorkspace').innerHTML = '';
 
     document.getElementById('coverCurrentPreview').style.display = 'none';
     document.getElementById('articleHeading').innerText = 'Kompilátor Článků';
@@ -1022,13 +1207,11 @@ async function startEditArticle(id) {
             });
         });
 
-        // Related people (verified players only; missing or unverified accounts are skipped)
-        const personSnaps = await Promise.all(
-            getRelatedIds(data["Related people"]).map(uid => db.collection("users").doc(uid).get())
-        );
-        personSnaps
-            .filter(s => s.exists && s.data().verified === true)
-            .forEach(s => selectPersonRelation(toPerson(s.id, s.data())));
+        await attachRelationsById({
+            anecdotes: getRelatedIds(data["Related anecdotes"]),
+            people: getRelatedIds(data["Related people"]),
+            banners: getRelatedIds(data.banners)
+        });
 
         document.getElementById('articleHeading').innerText = 'Úprava článku';
         document.getElementById('articleSubmitBtn').innerText = 'Aktualizovat článek';
@@ -1094,3 +1277,369 @@ window.cancelEdit = function(kind) {
     showWorkspace('manage');
     loadManagerLists();
 };
+
+/* ==========================================================================
+   7. ARTICLE DRAFT AUTOSAVE (IndexedDB, one draft per logged-in user)
+   ========================================================================== */
+const DRAFT_SAVE_DELAY = 2000; // at most one save every 2 s while you are working
+
+let draftTimer = null;
+let draftSaveDisabled = false;
+const draftFileKeys = new WeakMap();   // File -> key it is stored under
+const persistedFileKeys = new Set();   // keys whose file is already in the database
+
+function openDraftDb() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open('denik-editor-drafts', 1);
+        request.onupgradeneeded = () => {
+            request.result.createObjectStore('drafts');
+            request.result.createObjectStore('files');
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+// null when IndexedDB is unavailable (autosave then silently does nothing)
+const draftDbPromise = openDraftDb().catch((err) => {
+    console.warn("Draft autosave unavailable:", err);
+    return null;
+});
+
+function idbRequest(request) {
+    return new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+function idbTransactionDone(tx) {
+    return new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+    });
+}
+
+function getFileKey(file) {
+    if (!draftFileKeys.has(file)) {
+        draftFileKeys.set(file, `f${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+    }
+    return draftFileKeys.get(file);
+}
+
+// Reads the current state of the article form
+function collectArticleDraft() {
+    const blocks = [...workspace.querySelectorAll('.block-item')].map((node) => {
+        const type = node.getAttribute('data-type');
+        if (type === 'image') {
+            return {
+                type,
+                caption: node.querySelector('.caption-field').value,
+                existingUrl: node.dataset.existingUrl || '',
+                file: node.querySelector('.file-field').files[0] || null
+            };
+        }
+        return { type, content: node.querySelector('.content-field').value };
+    });
+
+    return {
+        editingId: editingArticleId,
+        editingCoverUrl: editingArticleCoverUrl,
+        editingOriginalUrls: editingArticleOriginalUrls,
+        title: document.getElementById('title').value,
+        category: document.querySelector('input[name="category"]:checked')?.value || '',
+        coverCaption: document.getElementById('coverCaption').value,
+        coverFile: document.getElementById('coverImageFile').files[0] || null,
+        blocks,
+        anecdotes: Array.from(attachedAnecdoteIds),
+        people: Array.from(attachedPersonUids),
+        banners: Array.from(attachedBannerIds)
+    };
+}
+
+// A blank new article is not worth saving
+function isDraftEmpty(draft) {
+    return !draft.editingId
+        && !draft.title.trim()
+        && !draft.coverCaption.trim()
+        && !draft.coverFile
+        && draft.anecdotes.length === 0
+        && draft.people.length === 0
+        && draft.banners.length === 0
+        && draft.blocks.every(b => !(b.content || '').trim() && !(b.caption || '').trim() && !b.file);
+}
+
+function scheduleDraftSave() {
+    if (draftSaveDisabled || draftTimer) return;
+    draftTimer = setTimeout(saveArticleDraft, DRAFT_SAVE_DELAY);
+}
+
+async function saveArticleDraft() {
+    draftTimer = null;
+    if (draftSaveDisabled) return;
+
+    const user = firebase.auth().currentUser;
+    if (!user) return;
+
+    try {
+        const idb = await draftDbPromise;
+        if (!idb) return;
+
+        const draft = collectArticleDraft();
+        if (isDraftEmpty(draft)) {
+            await clearArticleDraft();
+            return;
+        }
+
+        // Files are stored separately and only written once
+        const used = new Map();
+        const keyFor = (file) => {
+            if (!file) return null;
+            const key = getFileKey(file);
+            used.set(key, file);
+            return key;
+        };
+
+        const record = {
+            savedAt: Date.now(),
+            editingId: draft.editingId,
+            editingCoverUrl: draft.editingCoverUrl,
+            editingOriginalUrls: draft.editingOriginalUrls,
+            title: draft.title,
+            category: draft.category,
+            coverCaption: draft.coverCaption,
+            coverFileKey: keyFor(draft.coverFile),
+            blocks: draft.blocks.map(b => ({
+                type: b.type,
+                content: b.content || '',
+                caption: b.caption || '',
+                existingUrl: b.existingUrl || '',
+                fileKey: keyFor(b.file)
+            })),
+            anecdotes: draft.anecdotes,
+            people: draft.people,
+            banners: draft.banners
+        };
+
+        const prefix = `${user.uid}:`;
+        const tx = idb.transaction(['drafts', 'files'], 'readwrite');
+        const filesStore = tx.objectStore('files');
+
+        used.forEach((file, key) => {
+            if (!persistedFileKeys.has(key)) filesStore.put(file, prefix + key);
+        });
+
+        // Drop stored files the draft no longer uses (removed or replaced images)
+        const storedKeys = filesStore.getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff'));
+        storedKeys.onsuccess = () => storedKeys.result.forEach((storeKey) => {
+            const key = storeKey.slice(prefix.length);
+            if (!used.has(key)) {
+                filesStore.delete(storeKey);
+                persistedFileKeys.delete(key);
+            }
+        });
+
+        tx.objectStore('drafts').put(record, user.uid);
+        await idbTransactionDone(tx);
+        used.forEach((_, key) => persistedFileKeys.add(key));
+
+    } catch (err) {
+        console.warn("Could not autosave the article draft:", err);
+    }
+}
+
+async function clearArticleDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = null;
+
+    try {
+        const user = firebase.auth().currentUser || await authReady;
+        const idb = await draftDbPromise;
+        if (!user || !idb) return;
+
+        const prefix = `${user.uid}:`;
+        const tx = idb.transaction(['drafts', 'files'], 'readwrite');
+        tx.objectStore('drafts').delete(user.uid);
+        tx.objectStore('files').delete(IDBKeyRange.bound(prefix, prefix + '\uffff'));
+        await idbTransactionDone(tx);
+        persistedFileKeys.clear();
+    } catch (err) {
+        console.warn("Could not clear the article draft:", err);
+    }
+}
+
+async function loadArticleDraft(uid) {
+    const idb = await draftDbPromise;
+    if (!idb) return null;
+
+    const tx = idb.transaction(['drafts', 'files'], 'readonly');
+    const record = await idbRequest(tx.objectStore('drafts').get(uid));
+    if (!record) return null;
+
+    const keys = [record.coverFileKey, ...record.blocks.map(b => b.fileKey)].filter(Boolean);
+    const files = {};
+    await Promise.all(keys.map(async (key) => {
+        files[key] = await idbRequest(tx.objectStore('files').get(`${uid}:${key}`));
+    }));
+
+    return { record, files };
+}
+
+// Puts a File back into a file input (browsers don't allow this any other way)
+function setInputFile(input, file, key) {
+    if (!input || !file) return;
+    try {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+
+        const restored = input.files[0];
+        if (restored && key) {
+            draftFileKeys.set(restored, key);
+            persistedFileKeys.add(key);
+        }
+    } catch (err) {
+        console.warn("Could not restore the selected file:", err);
+    }
+}
+
+// Attaches related items by ID (skips anything deleted or no longer verified)
+async function attachRelationsById({ anecdotes = [], people = [], banners = [] }) {
+    const [anecdoteSnaps, personSnaps, bannerSnaps] = await Promise.all([
+        Promise.all(anecdotes.map(id => db.collection("anecdotes").doc(id).get())),
+        Promise.all(people.map(uid => db.collection("users").doc(uid).get())),
+        Promise.all(banners.map(id => db.collection("banners").doc(id).get()))
+    ]);
+
+    anecdoteSnaps.filter(s => s.exists).forEach(s => {
+        const d = s.data();
+        selectAnecdoteRelation({
+            id: s.id,
+            author: d.author || "Neznámý autor",
+            type: d.type || "image",
+            url: d.url || ""
+        });
+    });
+
+    personSnaps
+        .filter(s => s.exists && s.data().verified === true)
+        .forEach(s => selectPersonRelation(toPerson(s.id, s.data())));
+
+    bannerSnaps
+        .filter(s => s.exists)
+        .forEach(s => selectBannerRelation(toBanner(s.id, s.data())));
+}
+
+function hideDraftNotice() {
+    document.getElementById('draftNotice').style.display = 'none';
+}
+
+window.discardArticleDraft = function() {
+    if (!confirm("Opravdu chcete zahodit rozpracovaný článek?")) return;
+    resetArticleForm(); // also deletes the stored draft and leaves edit mode
+    showWorkspace('article');
+};
+
+async function restoreArticleDraft() {
+    const user = await authReady;
+    if (!user) return;
+
+    let loaded;
+    try {
+        loaded = await loadArticleDraft(user.uid);
+    } catch (err) {
+        console.warn("Could not read the article draft:", err);
+        return;
+    }
+    if (!loaded) return;
+
+    const { record, files } = loaded;
+
+    editingArticleId = record.editingId || null;
+    editingArticleCoverUrl = record.editingCoverUrl || null;
+    editingArticleOriginalUrls = record.editingOriginalUrls || [];
+
+    document.getElementById('title').value = record.title || '';
+    const radio = document.querySelector(`input[name="category"][value="${record.category}"]`);
+    if (radio) radio.checked = true;
+    document.getElementById('coverCaption').value = record.coverCaption || '';
+
+    const coverFile = files[record.coverFileKey];
+    setInputFile(document.getElementById('coverImageFile'), coverFile, record.coverFileKey);
+    if (editingArticleId && editingArticleCoverUrl && !coverFile) {
+        const preview = document.getElementById('coverCurrentPreview');
+        const hint = document.createElement('span');
+        hint.textContent = 'Současný náhledový obrázek. Pokud nevyberete nový soubor, zůstane zachován.';
+        preview.innerHTML = '';
+        preview.append(createAnecdoteThumb({ type: 'image', url: editingArticleCoverUrl }, null), hint);
+        preview.style.display = 'flex';
+    }
+
+    workspace.innerHTML = '';
+    record.blocks.forEach((block) => {
+        const isNewImage = block.type === 'image' && !block.existingUrl;
+        const node = createBlockNode(
+            block.type,
+            isNewImage ? null : { content: block.content, caption: block.caption, url: block.existingUrl }
+        );
+        if (isNewImage) node.querySelector('.caption-field').value = block.caption || '';
+        if (block.type === 'image') {
+            setInputFile(node.querySelector('.file-field'), files[block.fileKey], block.fileKey);
+        }
+    });
+    if (record.blocks.length === 0) createBlockNode('paragraph');
+
+    try {
+        await attachRelationsById({
+            anecdotes: record.anecdotes || [],
+            people: record.people || [],
+            banners: record.banners || []
+        });
+    } catch (err) {
+        console.warn("Could not restore the related items:", err);
+    }
+
+    if (editingArticleId) {
+        document.getElementById('articleHeading').innerText = 'Úprava článku';
+        document.getElementById('articleSubmitBtn').innerText = 'Aktualizovat článek';
+        document.getElementById('articleCancelEditBtn').style.display = 'flex';
+    }
+    showWorkspace('article');
+
+    const missingFiles = [record.coverFileKey, ...record.blocks.map(b => b.fileKey)]
+        .filter(key => key && !files[key]).length;
+    const when = new Date(record.savedAt).toLocaleString('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' });
+    document.getElementById('draftNoticeText').textContent =
+        `Obnoven rozpracovaný ${editingArticleId ? 'koncept úpravy článku' : 'článek'} (uloženo ${when}).`
+        + (missingFiles > 0 ? ' Některé obrázky se nepodařilo obnovit, vyberte je prosím znovu.' : '');
+    document.getElementById('draftNotice').style.display = 'flex';
+}
+
+// Any change in the form (typing, files, add/remove/move buttons) queues a save
+if (modularArticleForm) {
+    modularArticleForm.addEventListener('input', scheduleDraftSave);
+    modularArticleForm.addEventListener('change', scheduleDraftSave);
+    modularArticleForm.addEventListener('click', (e) => {
+        if (e.target.closest('button')) scheduleDraftSave();
+    });
+}
+['anecdotesPopupModal', 'peoplePopupModal', 'bannersPopupModal'].forEach((id) => {
+    document.getElementById(id).addEventListener('click', scheduleDraftSave);
+});
+
+// Best-effort flush when the tab is hidden or closed
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && draftTimer) {
+        clearTimeout(draftTimer);
+        saveArticleDraft();
+    }
+});
+window.addEventListener('pagehide', () => {
+    if (draftTimer) {
+        clearTimeout(draftTimer);
+        saveArticleDraft();
+    }
+});
+
+restoreArticleDraft();

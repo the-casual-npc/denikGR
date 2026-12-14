@@ -93,6 +93,11 @@
         <h2 id="articleHeading">Kompilátor Článků</h2>
         <p class="editor-sub-notice">Editor pro přidání nového článku. Články mohou psát pouze vybraní uživatelé.</p>
         
+        <div class="draft-notice" id="draftNotice" style="display:none;">
+            <span id="draftNoticeText"></span>
+            <button type="button" class="manage-btn" onclick="discardArticleDraft()">Zahodit koncept</button>
+        </div>
+
         <form id="modularArticleForm">
             <div class="form-group">
                 <label>Název Článku</label>
@@ -157,10 +162,9 @@
             <h3 class="modules-workspace-header">Propojení</h3>
             <div class="relations-grid">
                 <div class="relations-col">
-                    <div class="relations-col-title">Související anekdoty</div>
                     <div class="relations-list" id="selectedAnecdotesWorkspace"></div>
                     <div class="polished-control-panel">
-                        <div class="panel-title">Propojit s existujícími anekdotami</div>
+                        <div class="panel-title">Anekdoty</div>
                         <div class="button-action-group">
                             <button type="button" class="action-node-btn" onclick="openAnecdotesPopup()">
                                 <span>🔗</span> Přidat anekdotu
@@ -170,13 +174,24 @@
                 </div>
 
                 <div class="relations-col">
-                    <div class="relations-col-title">Související osobnosti</div>
                     <div class="relations-list" id="selectedPeopleWorkspace"></div>
                     <div class="polished-control-panel">
-                        <div class="panel-title">Propojit s ověřenými hráči</div>
+                        <div class="panel-title">Osobnosti</div>
                         <div class="button-action-group">
                             <button type="button" class="action-node-btn" onclick="openPeoplePopup()">
                                 <span>👤</span> Přidat osobnost
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relations-col">
+                    <div class="relations-list" id="selectedBannersWorkspace"></div>
+                    <div class="polished-control-panel">
+                        <div class="panel-title">Bannery</div>
+                        <div class="button-action-group">
+                            <button type="button" class="action-node-btn" onclick="openBannersPopup()">
+                                <span>🏷️</span> Přidat banner
                             </button>
                         </div>
                     </div>
@@ -247,7 +262,7 @@
             </div>
             
             <!-- Search bar/Notice -->
-            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte článek, který chcete připojit k vytvářené anekdotě.</p>
+            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte článek, který chcete připojit k anekdotě.</p>
             
             <!-- Popup Grid List Container -->
             <div id="popupArticlesGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
@@ -265,7 +280,7 @@
                 <button type="button" class="close-modal-btn" onclick="closeAnecdotesPopup()" style="position:static; line-height:1;">&times;</button>
             </div>
 
-            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte anekdotu, kterou chcete připojit k vytvářenému článku.</p>
+            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte anekdotu, kterou chcete připojit k článku.</p>
 
             <div id="popupAnecdotesGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
                 <div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám databázi anekdot...</div>
@@ -281,10 +296,26 @@
                 <button type="button" class="close-modal-btn" onclick="closePeoplePopup()" style="position:static; line-height:1;">&times;</button>
             </div>
 
-            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte ověřeného hráče, kterého chcete připojit k vytvářenému článku.</p>
+            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte osobnost, kterou chcete připojit k článku (pouze ověřené profily).</p>
 
             <div id="popupPeopleGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
                 <div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám osobnosti...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RELATED BANNERS POPUP DIALOGUE MODAL -->
+    <div id="bannersPopupModal" class="custom-popup-overlay" style="display: none;">
+        <div class="auth-modal" style="max-width: 650px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border-color); padding-bottom:10px; margin-bottom:15px;">
+                <h3 style="margin:0; text-transform:uppercase; font-size:1.1rem;">Výběr Bannerů</h3>
+                <button type="button" class="close-modal-btn" onclick="closeBannersPopup()" style="position:static; line-height:1;">&times;</button>
+            </div>
+
+            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte banner, který chcete připojit k článku.</p>
+
+            <div id="popupBannersGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
+                <div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám bannery...</div>
             </div>
         </div>
     </div>

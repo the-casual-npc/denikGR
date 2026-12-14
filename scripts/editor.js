@@ -3,11 +3,9 @@
 const workspace = document.getElementById('blocksWorkspace');
 let blockCounter = 0;
 
-// Track selected article IDs for the anecdote feature
 let attachedArticleIds = new Set();
-
-// Track selected anecdote IDs for the article feature
 let attachedAnecdoteIds = new Set();
+let attachedPersonUids = new Set();
 
 // Edit mode state (null = the form is creating something new)
 let editingArticleId = null;
@@ -277,6 +275,7 @@ function selectAnecdoteRelation(anecdote) {
 
     const idLabel = document.createElement('div');
     idLabel.style.cssText = 'font-size:0.75rem; color:var(--meta-text); margin-right:10px;';
+    idLabel.className = 'relation-id-label';
     idLabel.textContent = `ID: ${anecdote.id}`;
 
     const removeBtn = document.createElement('button');
@@ -293,6 +292,137 @@ function selectAnecdoteRelation(anecdote) {
 window.removeAnecdoteRelation = function(id) {
     attachedAnecdoteIds.delete(id);
     const targetBlock = document.getElementById(`rel_anecdote_block_${id}`);
+
+    if (targetBlock) {
+        targetBlock.classList.add('removing');
+        setTimeout(() => {
+            targetBlock.remove();
+        }, 200);
+    }
+};
+
+/* ==========================================================================
+   2C. PEOPLE DIALOG POPUP SELECTION ENGINE (verified players only)
+   ========================================================================== */
+const PERSON_AVATAR_SVG = `
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/>
+    </svg>
+`;
+
+function toPerson(uid, data) {
+    return {
+        uid,
+        nickname: data.nickname || 'Uživatel',
+        minecraftName: data.minecraftName || '',
+        photoURL: data.photoURL || '',
+        profileColor: /^#[0-9a-fA-F]{6}$/.test(data.profileColor || '') ? data.profileColor : ''
+    };
+}
+
+function createPersonAvatar(person, small) {
+    const avatar = document.createElement('div');
+    avatar.className = 'person-row-avatar' + (small ? ' small' : '');
+
+    if (person.photoURL) {
+        const img = document.createElement('img');
+        img.src = person.photoURL;
+        img.alt = '';
+        img.addEventListener('error', () => { avatar.innerHTML = PERSON_AVATAR_SVG; });
+        avatar.appendChild(img);
+    } else {
+        avatar.innerHTML = PERSON_AVATAR_SVG;
+    }
+    return avatar;
+}
+
+function createPersonInfo(person) {
+    const info = document.createElement('div');
+    info.className = 'person-row-info';
+
+    const name = document.createElement('div');
+    name.className = 'person-row-name';
+    name.textContent = person.nickname;
+    info.appendChild(name);
+
+    if (person.minecraftName && person.minecraftName.toLowerCase() !== person.nickname.toLowerCase()) {
+        const aka = document.createElement('div');
+        aka.className = 'person-row-aka';
+        aka.textContent = `aka ${person.minecraftName}`;
+        info.appendChild(aka);
+    }
+    return info;
+}
+
+window.openPeoplePopup = async function() {
+    const popup = document.getElementById('peoplePopupModal');
+    const grid = document.getElementById('popupPeopleGrid');
+    popup.style.display = 'flex';
+    grid.innerHTML = `<div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám osobnosti...</div>`;
+
+    try {
+        const snapshot = await db.collection("users").where("verified", "==", true).get();
+        if (snapshot.empty) {
+            grid.innerHTML = `<div style="text-align:center; padding:20px;">Zatím nejsou žádní ověření hráči.</div>`;
+            return;
+        }
+
+        const people = [];
+        snapshot.forEach(doc => {
+            if (attachedPersonUids.has(doc.id)) return;
+            people.push(toPerson(doc.id, doc.data()));
+        });
+        people.sort((a, b) => a.nickname.localeCompare(b.nickname, 'cs'));
+
+        grid.innerHTML = "";
+        people.forEach(person => {
+            const row = document.createElement('div');
+            row.className = 'popup-article-row popup-person-row';
+            if (person.profileColor) row.style.setProperty('--accent', person.profileColor);
+
+            row.append(createPersonAvatar(person), createPersonInfo(person));
+            row.onclick = () => selectPersonRelation(person);
+            grid.appendChild(row);
+        });
+
+        if (people.length === 0) {
+            grid.innerHTML = `<div style="text-align:center; padding:20px; color:var(--meta-text);">Všichni ověření hráči již byli připojeni.</div>`;
+        }
+
+    } catch (err) {
+        console.error("People popup build error:", err);
+        grid.innerHTML = `<div style="text-align:center; padding:20px; color:red;">Chyba při komunikaci s Firestore.</div>`;
+    }
+};
+
+window.closePeoplePopup = function() {
+    document.getElementById('peoplePopupModal').style.display = 'none';
+};
+
+function selectPersonRelation(person) {
+    if (attachedPersonUids.has(person.uid)) return;
+    attachedPersonUids.add(person.uid);
+    closePeoplePopup();
+
+    const block = document.createElement('div');
+    block.className = 'selected-relation-block person-relation';
+    block.id = `rel_person_block_${person.uid}`;
+    if (person.profileColor) block.style.setProperty('--accent', person.profileColor);
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'remove-block-btn';
+    removeBtn.style.cssText = 'background:none; color:#ff4d4d; border:1px solid #ffccd0; padding:4px 10px; font-size:0.7rem; cursor:pointer; border-radius:4px;';
+    removeBtn.textContent = 'Odstranit';
+    removeBtn.addEventListener('click', () => removePersonRelation(person.uid));
+
+    block.append(createPersonAvatar(person, true), createPersonInfo(person), removeBtn);
+    document.getElementById('selectedPeopleWorkspace').appendChild(block);
+}
+
+window.removePersonRelation = function(uid) {
+    attachedPersonUids.delete(uid);
+    const targetBlock = document.getElementById(`rel_person_block_${uid}`);
 
     if (targetBlock) {
         targetBlock.classList.add('removing');
@@ -628,7 +758,8 @@ if (modularArticleForm) {
                 coverImage: coverUrl,
                 coverCaption: finalCoverCaption,
                 blocks: blocksPayloadArray,
-                "Related anecdotes": Array.from(attachedAnecdoteIds)
+                "Related anecdotes": Array.from(attachedAnecdoteIds),
+                "Related people": Array.from(attachedPersonUids)
             };
 
             if (isEditing) {
@@ -687,6 +818,8 @@ function resetArticleForm() {
     createBlockNode('paragraph');
     attachedAnecdoteIds = new Set();
     document.getElementById('selectedAnecdotesWorkspace').innerHTML = '';
+    attachedPersonUids = new Set();
+    document.getElementById('selectedPeopleWorkspace').innerHTML = '';
 
     document.getElementById('coverCurrentPreview').style.display = 'none';
     document.getElementById('articleHeading').innerText = 'Kompilátor Článků';
@@ -888,6 +1021,14 @@ async function startEditArticle(id) {
                 url: d.url || ""
             });
         });
+
+        // Related people (verified players only; missing or unverified accounts are skipped)
+        const personSnaps = await Promise.all(
+            getRelatedIds(data["Related people"]).map(uid => db.collection("users").doc(uid).get())
+        );
+        personSnaps
+            .filter(s => s.exists && s.data().verified === true)
+            .forEach(s => selectPersonRelation(toPerson(s.id, s.data())));
 
         document.getElementById('articleHeading').innerText = 'Úprava článku';
         document.getElementById('articleSubmitBtn').innerText = 'Aktualizovat článek';

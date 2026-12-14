@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="styles/auth.css">
     <link rel="stylesheet" href="styles/article.css">
     <link rel="stylesheet" href="styles/reactions.css">
+    <link rel="stylesheet" href="styles/banners.css">
 </head>
 <body>
 
@@ -82,6 +83,8 @@
         </div>
     </header>
 
+    <div class="container banner-container" id="bannerContainer" hidden></div>
+
     <div class="main-content-wrapper">
         
         <div id="articleLoadingState">
@@ -131,6 +134,18 @@
                             </span>
                         </h4>
                         <div id="anecdoteViewport"></div>
+                    </div>
+
+                    <div class="widget person-widget" id="relatedPeopleWidget" hidden>
+                        <h4 class="widget-title anecdote-widget-title">
+                            <span>Související osobnosti</span>
+                            <span class="carousel-controls" id="peopleControls" style="display:none;">
+                                <button type="button" class="carousel-btn" id="peoplePrevBtn" aria-label="Předchozí">◀</button>
+                                <span id="peopleCounter">1/1</span>
+                                <button type="button" class="carousel-btn" id="peopleNextBtn" aria-label="Další">▶</button>
+                            </span>
+                        </h4>
+                        <div id="peopleViewport"></div>
                     </div>
 
                     <div class="widget">
@@ -204,6 +219,7 @@
 
     <script src="scripts/ads.js"></script>
     <script src="scripts/reactions.js"></script>
+    <script src="scripts/banners.js"></script>
     <script src="scripts/article.js"></script>
     <script src="scripts/auth.js"></script>
 </body>

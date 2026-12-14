@@ -154,23 +154,38 @@
                 </div>
             </div>
 
-            <h3 class="modules-workspace-header">Související Anekdoty</h3>
-            <div class="blocks-workspace" id="selectedAnecdotesWorkspace">
-                <!-- Selected anecdotes render dynamically here -->
-            </div>
+            <h3 class="modules-workspace-header">Propojení</h3>
+            <div class="relations-grid">
+                <div class="relations-col">
+                    <div class="relations-col-title">Související anekdoty</div>
+                    <div class="relations-list" id="selectedAnecdotesWorkspace"></div>
+                    <div class="polished-control-panel">
+                        <div class="panel-title">Propojit s existujícími anekdotami</div>
+                        <div class="button-action-group">
+                            <button type="button" class="action-node-btn" onclick="openAnecdotesPopup()">
+                                <span>🔗</span> Přidat anekdotu
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
-            <div class="polished-control-panel">
-                <div class="panel-title">Propojit s existujícími anekdotami</div>
-                <div class="button-action-group">
-                    <button type="button" class="action-node-btn" onclick="openAnecdotesPopup()">
-                        <span>🔗</span> Přidat související anekdotu
-                    </button>
+                <div class="relations-col">
+                    <div class="relations-col-title">Související osobnosti</div>
+                    <div class="relations-list" id="selectedPeopleWorkspace"></div>
+                    <div class="polished-control-panel">
+                        <div class="panel-title">Propojit s ověřenými hráči</div>
+                        <div class="button-action-group">
+                            <button type="button" class="action-node-btn" onclick="openPeoplePopup()">
+                                <span>👤</span> Přidat osobnost
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <button type="button" class="action-node-btn" id="articleCancelEditBtn" style="display:none; margin: 0 auto 15px;" onclick="cancelEdit('article')">✖ Zrušit úpravy</button>
-<button type="submit" class="submit-btn" id="articleSubmitBtn">Zveřejnit článek</button>
-        </form>
+        <button type="button" class="action-node-btn" id="articleCancelEditBtn" style="display:none; margin: 0 auto 15px;" onclick="cancelEdit('article')">✖ Zrušit úpravy</button>
+        <button type="submit" class="submit-btn" id="articleSubmitBtn">Zveřejnit článek</button>
+                </form>
     </div>
 
     <!-- 2. ANECDOTE COMPILER WORKSPACE (NEW) -->
@@ -223,40 +238,56 @@
     </div>
 </main>
 
-<!-- RELATED ARTICLES POPUP DIALOGUE MODAL -->
-<div id="articlesPopupModal" class="custom-popup-overlay" style="display: none;">
-    <div class="auth-modal" style="max-width: 650px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border-color); padding-bottom:10px; margin-bottom:15px;">
-            <h3 style="margin:0; text-transform:uppercase; font-size:1.1rem;">Výběr Souvisejících Článků</h3>
-            <button type="button" class="close-modal-btn" onclick="closeArticlesPopup()" style="position:static; line-height:1;">&times;</button>
-        </div>
-        
-        <!-- Search bar/Notice -->
-        <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte článek, který chcete připojit k vytvářené anekdotě.</p>
-        
-        <!-- Popup Grid List Container -->
-        <div id="popupArticlesGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
-            <!-- Render dynamic rows asynchronously -->
-            <div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám databázi článků...</div>
-        </div>
-    </div>
-</div>
-
-<!-- RELATED ANECDOTES POPUP DIALOGUE MODAL -->
-<div id="anecdotesPopupModal" class="custom-popup-overlay" style="display: none;">
-    <div class="auth-modal" style="max-width: 650px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border-color); padding-bottom:10px; margin-bottom:15px;">
-            <h3 style="margin:0; text-transform:uppercase; font-size:1.1rem;">Výběr Souvisejících Anekdot</h3>
-            <button type="button" class="close-modal-btn" onclick="closeAnecdotesPopup()" style="position:static; line-height:1;">&times;</button>
-        </div>
-
-        <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte anekdotu, kterou chcete připojit k vytvářenému článku.</p>
-
-        <div id="popupAnecdotesGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
-            <div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám databázi anekdot...</div>
+    <!-- RELATED ARTICLES POPUP DIALOGUE MODAL -->
+    <div id="articlesPopupModal" class="custom-popup-overlay" style="display: none;">
+        <div class="auth-modal" style="max-width: 650px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border-color); padding-bottom:10px; margin-bottom:15px;">
+                <h3 style="margin:0; text-transform:uppercase; font-size:1.1rem;">Výběr Souvisejících Článků</h3>
+                <button type="button" class="close-modal-btn" onclick="closeArticlesPopup()" style="position:static; line-height:1;">&times;</button>
+            </div>
+            
+            <!-- Search bar/Notice -->
+            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte článek, který chcete připojit k vytvářené anekdotě.</p>
+            
+            <!-- Popup Grid List Container -->
+            <div id="popupArticlesGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
+                <!-- Render dynamic rows asynchronously -->
+                <div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám databázi článků...</div>
+            </div>
         </div>
     </div>
-</div>
+
+    <!-- RELATED ANECDOTES POPUP DIALOGUE MODAL -->
+    <div id="anecdotesPopupModal" class="custom-popup-overlay" style="display: none;">
+        <div class="auth-modal" style="max-width: 650px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border-color); padding-bottom:10px; margin-bottom:15px;">
+                <h3 style="margin:0; text-transform:uppercase; font-size:1.1rem;">Výběr Souvisejících Anekdot</h3>
+                <button type="button" class="close-modal-btn" onclick="closeAnecdotesPopup()" style="position:static; line-height:1;">&times;</button>
+            </div>
+
+            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte anekdotu, kterou chcete připojit k vytvářenému článku.</p>
+
+            <div id="popupAnecdotesGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
+                <div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám databázi anekdot...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RELATED PEOPLE POPUP DIALOGUE MODAL -->
+    <div id="peoplePopupModal" class="custom-popup-overlay" style="display: none;">
+        <div class="auth-modal" style="max-width: 650px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border-color); padding-bottom:10px; margin-bottom:15px;">
+                <h3 style="margin:0; text-transform:uppercase; font-size:1.1rem;">Výběr Souvisejících Osobností</h3>
+                <button type="button" class="close-modal-btn" onclick="closePeoplePopup()" style="position:static; line-height:1;">&times;</button>
+            </div>
+
+            <p style="font-size:0.85rem; color:var(--meta-text); margin-bottom:15px;">Kliknutím vyberte ověřeného hráče, kterého chcete připojit k vytvářenému článku.</p>
+
+            <div id="popupPeopleGrid" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; padding-right:5px;">
+                <div style="text-align:center; padding:30px; color:var(--meta-text);">Načítám osobnosti...</div>
+            </div>
+        </div>
+    </div>
 
     <footer>
         <div class="container">

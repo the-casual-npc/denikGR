@@ -14,6 +14,7 @@ db.collection("articles").doc(articleId).get()
             // Trigger recommendations engine passing the current ID to filter it out
             fetchRandomSuggestions(articleId);
             loadRelatedAnecdotes(doc.data()).catch(err => console.warn("Related anecdotes error:", err));
+            loadRelatedPeople(doc.data()).catch(err => console.warn("Related people error:", err));
 
             // Reactions (top bar): the add button stays visible even before the first reaction
             const reactions = createReactionController('articles', articleId);
@@ -24,6 +25,13 @@ db.collection("articles").doc(articleId).get()
             const comments = createCommentController('articles', articleId);
             renderCommentsSection(document.getElementById('commentsSection'), comments);
             comments.load();
+
+            // Banners under the navbar (IDs listed in the article's "banners" field)
+            const bannerIds = getBannerIds(doc.data());
+            if (bannerIds.length > 0) {
+                loadBanners(bannerIds).then(banners =>
+                    renderBanners(document.getElementById('bannerContainer'), banners));
+            }
 
             // Turn off loading element and display the completed grid layout workspace
             document.getElementById('articleLoadingState').style.display = 'none';
@@ -370,3 +378,131 @@ function setupStickySidebar() {
 }
 
 setupStickySidebar();
+
+// ==========================================================================
+// RELATED PEOPLE
+// ==========================================================================
+
+// Field names accepted on the article document (first one found is used).
+// The value is one Firebase UID or an array of UIDs.
+const RELATED_PEOPLE_FIELDS = ["Related people", "Related People", "Related persons", "relatedPeople", "relatedPersons"];
+
+const PERSON_BIO_PREVIEW_LENGTH = 140;
+
+const PERSON_AVATAR_SVG = `
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/>
+    </svg>
+`;
+
+function getRelatedPeopleUids(articleData) {
+    const field = RELATED_PEOPLE_FIELDS.find(
+        name => articleData[name] !== undefined && articleData[name] !== null
+    );
+    if (!field) return [];
+
+    const raw = articleData[field];
+    const list = Array.isArray(raw) ? raw : [raw];
+    const uids = list.map(uid => String(uid).trim()).filter(uid => uid !== "");
+    return [...new Set(uids)];
+}
+
+async function loadRelatedPeople(articleData) {
+    const widget = document.getElementById('relatedPeopleWidget');
+    if (!widget) return;
+
+    const uids = getRelatedPeopleUids(articleData);
+    if (uids.length === 0) return; // field missing or empty -> widget stays hidden
+
+    const results = await Promise.all(uids.map(async (uid) => {
+        try {
+            const snap = await db.collection("users").doc(uid).get();
+            return snap.exists ? { uid, data: snap.data() } : null;
+        } catch (e) {
+            console.warn(`Could not load the profile of "${uid}":`, e);
+            return null;
+        }
+    }));
+
+    const people = results.filter(Boolean);
+    if (people.length === 0) return; // none of the UIDs were valid -> stay hidden
+
+    const viewport = document.getElementById('peopleViewport');
+    const controls = document.getElementById('peopleControls');
+    const counter = document.getElementById('peopleCounter');
+    const prevBtn = document.getElementById('peoplePrevBtn');
+    const nextBtn = document.getElementById('peopleNextBtn');
+    let index = 0;
+
+    function renderActive() {
+        const { uid, data } = people[index];
+        viewport.innerHTML = '';
+
+        // Accent color of this person's profile (falls back to the default blue)
+        if (/^#[0-9a-fA-F]{6}$/.test(data.profileColor || '')) {
+            widget.style.setProperty('--accent', data.profileColor);
+        } else {
+            widget.style.removeProperty('--accent');
+        }
+
+        const link = document.createElement('a');
+        link.className = 'person-link';
+        link.href = `profile.html?uid=${encodeURIComponent(uid)}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'person-avatar';
+        if (data.photoURL) {
+            const img = document.createElement('img');
+            img.src = data.photoURL;
+            img.alt = '';
+            img.addEventListener('error', () => { avatar.innerHTML = PERSON_AVATAR_SVG; });
+            avatar.appendChild(img);
+        } else {
+            avatar.innerHTML = PERSON_AVATAR_SVG;
+        }
+
+        const nickname = data.nickname || 'Uživatel';
+        const name = document.createElement('div');
+        name.className = 'person-name';
+        name.textContent = nickname;
+
+        link.append(avatar, name);
+
+        if (data.verified === true && data.minecraftName
+            && data.minecraftName.toLowerCase() !== nickname.toLowerCase()) {
+            const aka = document.createElement('div');
+            aka.className = 'person-aka';
+            aka.textContent = `aka ${data.minecraftName}`;
+            link.appendChild(aka);
+        }
+
+        const flatBio = (data.bio || '').replace(/\s+/g, ' ').trim();
+        if (flatBio) {
+            const bio = document.createElement('p');
+            bio.className = 'person-bio';
+            bio.textContent = flatBio.length > PERSON_BIO_PREVIEW_LENGTH
+                ? flatBio.slice(0, PERSON_BIO_PREVIEW_LENGTH).trimEnd() + '…'
+                : flatBio;
+            link.appendChild(bio);
+        }
+
+        viewport.appendChild(link);
+        counter.textContent = `${index + 1}/${people.length}`;
+    }
+
+    renderActive();
+
+    if (people.length > 1) {
+        controls.style.display = 'flex';
+        prevBtn.addEventListener('click', () => {
+            index = (index - 1 + people.length) % people.length;
+            renderActive();
+        });
+        nextBtn.addEventListener('click', () => {
+            index = (index + 1) % people.length;
+            renderActive();
+        });
+    }
+
+    widget.hidden = false;
+}

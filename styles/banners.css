@@ -1,0 +1,164 @@
+/* ==========================================================================
+   BANNERS (under the navbar on article pages and the main page)
+   ========================================================================== */
+.banner-container {
+    /* Sizes: tweak these to make the banners thicker or thinner */
+    --banner-min-height: 50px;
+    --banner-media-width: 160px;
+    --banner-pad-y: 12px;
+    --banner-pad-x: 20px;
+
+    /* Without this the container shrinks to its content: it is a flex child with auto margins */
+    width: 100%;
+    margin-top: 16px;
+}
+
+.banner-set {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.banner-slide {
+    display: flex;
+    min-height: var(--banner-min-height);
+    overflow: hidden;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--link-hover);
+    border-radius: 4px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    transition: opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Picture on the left. It is positioned absolutely, so its size never changes the banner height. */
+.banner-media {
+    position: relative;
+    flex: 0 0 var(--banner-media-width);
+    background: var(--panel-bg);
+}
+
+.banner-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+}
+
+.banner-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center; /* keeps the text centered when the picture makes the banner taller */
+    padding: var(--banner-pad-y) var(--banner-pad-x);
+}
+
+.banner-title {
+    margin-bottom: 4px;
+    font-family: "Georgia", serif;
+    font-size: 1.15rem;
+    line-height: 1.25;
+    color: var(--text-color);
+}
+
+.banner-text p {
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+}
+
+.banner-text p:last-child {
+    margin-bottom: 0;
+}
+
+/* ---- Carousel: all banners share one cell, the tallest decides the height ---- */
+.banner-set.carousel {
+    display: grid;
+    gap: 0;
+}
+
+.banner-set.carousel > .banner-slide {
+    grid-area: 1 / 1;
+}
+
+.banner-set.carousel > .banner-slide:not(.active) {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+
+/* The controls sit in the top-right corner; the first line of text keeps clear of them */
+.banner-set.carousel .banner-text > :first-child {
+    padding-right: 125px;
+}
+
+.banner-controls {
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: end;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 10px 0 0;
+    padding: 2px 6px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
+.banner-nav-btn {
+    background: none;
+    border: none;
+    color: var(--text-color);
+    font-size: 0.7rem;
+    padding: 2px 4px;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.banner-nav-btn:hover {
+    color: var(--link-hover);
+}
+
+.banner-dots {
+    display: flex;
+    gap: 5px;
+}
+
+.banner-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--meta-text);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.banner-dot.active {
+    background: var(--link-hover);
+    border-color: var(--link-hover);
+}
+
+@media (max-width: 700px) {
+    .banner-slide {
+        flex-direction: column;
+    }
+
+    .banner-media {
+        flex: 0 0 110px; /* becomes the height of the picture on top */
+    }
+
+    /* With a picture on top, the controls float over it, so the text doesn't need to make room */
+    .banner-set.carousel .banner-slide:has(.banner-media) .banner-text > :first-child {
+        padding-right: 0;
+    }
+}

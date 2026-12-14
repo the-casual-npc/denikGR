@@ -539,3 +539,58 @@ a.random-anecdote-author:hover {
 .random-anecdote-reactions {
     margin-top: 10px;
 }
+
+/* ==========================================================================
+   10. FEATURED PEOPLE (sidebar)
+   ========================================================================== */
+/* The wrapper doesn't take part in the layout, so the boxes keep the aside's spacing */
+.featured-profiles {
+    display: contents;
+}
+
+a.person-box {
+    display: block;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease;
+}
+
+a.person-box:hover {
+    border-color: var(--accent, var(--link-hover));
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+a.person-box:hover .author-name {
+    color: var(--accent, var(--link-hover));
+}
+
+.person-avatar {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--panel-bg);
+    border: 2px solid var(--accent, var(--border-color));
+    color: var(--meta-text);
+}
+
+.person-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.person-avatar svg {
+    width: 55%;
+    height: 55%;
+}
+
+.person-aka {
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    font-style: italic;
+    color: var(--meta-text);
+}

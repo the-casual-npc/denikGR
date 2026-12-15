@@ -142,6 +142,51 @@ async function fetchUserNicknameOverride(uid) {
     return null;
 }
 
+// Reads the nickname + profile picture shown in the navbar from users/<uid>
+async function fetchUserMenuProfile(uid) {
+    try {
+        const userDoc = await db.collection("users").doc(uid).get();
+        if (userDoc.exists) {
+            const data = userDoc.data();
+            return { nickname: data.nickname || '', photoURL: data.photoURL || '' };
+        }
+    } catch (err) {
+        console.error("Failed to read user profile for the navbar:", err);
+    }
+    return { nickname: '', photoURL: '' };
+}
+
+const USER_AVATAR_FALLBACK_SVG = `
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z"/>
+    </svg>`;
+
+// Fills the round navbar button with the profile picture (or the silhouette) and the name.
+// Also called by profile.js after saving the profile, so the navbar updates without a reload.
+function updateUserMenuButton(photoURL, nickname) {
+    const btn = document.getElementById('userMenuBtn');
+    if (!btn) return;
+
+    const avatar = btn.querySelector('.user-avatar');
+    avatar.innerHTML = '';
+    if (photoURL) {
+        const img = document.createElement('img');
+        img.src = photoURL;
+        img.alt = '';
+        img.addEventListener('error', () => { avatar.innerHTML = USER_AVATAR_FALLBACK_SVG; });
+        avatar.appendChild(img);
+    } else {
+        avatar.innerHTML = USER_AVATAR_FALLBACK_SVG;
+    }
+
+    btn.querySelector('.user-menu-name').textContent = nickname;
+    btn.title = nickname;
+    btn.setAttribute('aria-label', `Uživatelské menu: ${nickname}`);
+
+    const dropdownName = document.getElementById('userDropdownName');
+    if (dropdownName) dropdownName.textContent = nickname;
+}
+
 // Global Session Monitor Tracker Hook (Dynamic Dropdown Generator)
 auth.onAuthStateChanged((user) => {
     // Added 'async' to this arrow function so it can safely resolve await inside!
@@ -153,21 +198,24 @@ auth.onAuthStateChanged((user) => {
             // 1. Core fallback baseline
             let finalNameToShow = user.displayName || user.email.split('@')[0];
 
-            // 2. Fetch custom nickname override from Firestore using user.uid
-            const customNickname = await fetchUserNicknameOverride(user.uid);
-            if (customNickname) {
-                finalNameToShow = customNickname;
+            // 2. Fetch custom nickname override + profile picture from Firestore using user.uid
+            const menuProfile = await fetchUserMenuProfile(user.uid);
+            if (menuProfile.nickname) {
+                finalNameToShow = menuProfile.nickname;
             }
 
             // Check if the authenticated email exists inside our ADMIN_EMAILS array
             const isUserAdmin = user.email && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(user.email.toLowerCase());
             
             // Generate a feature-rich dropdown layout panel inside the navbar wrapper
+            // The name is filled in below with textContent (never injected as HTML)
             authWrapper.innerHTML = `
-                <button id="userMenuBtn" class="login-trigger-btn" style="border-color: var(--text-color); color: var(--text-color);">
-                    ${finalNameToShow} ▾
+                <button id="userMenuBtn" class="user-avatar-btn" type="button" aria-haspopup="true">
+                    <span class="user-avatar"></span>
+                    <span class="user-menu-name"></span>
                 </button>
                 <div id="userDropdown" class="user-dropdown-menu">
+                    <div id="userDropdownName" class="user-dropdown-name"></div>
                     <a href="profile.html" class="user-dropdown-item">Upravit Profil</a>
                     
                     ${isUserAdmin ? `<a href="editor.html" class="user-dropdown-item" style="color: var(--link-hover);">Editor</a>` : ''}
@@ -175,6 +223,7 @@ auth.onAuthStateChanged((user) => {
                     <button id="logoutBtn" class="user-dropdown-item logout-item">Odhlásit se</button>
                 </div>
             `;
+            updateUserMenuButton(menuProfile.photoURL, finalNameToShow);
             
             // Explicitly attach action callback hook onto generated log-out button link element
             document.getElementById('logoutBtn').addEventListener('click', () => {

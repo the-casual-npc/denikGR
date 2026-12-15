@@ -371,3 +371,383 @@ nav .nav-links {
     background-color: rgba(224, 74, 74, 0.06);
     color: #ff5c5c;
 }
+
+/* ==========================================================================
+   6b. USER PICTURE BUTTON (replaces the username in the navbar)
+   ========================================================================== */
+.user-avatar-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text-color);
+}
+
+.user-avatar {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--panel-bg);
+    border: 2px solid var(--border-color);
+    color: var(--meta-text);
+    transition: border-color 0.2s ease;
+}
+
+.user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.user-avatar svg {
+    width: 55%;
+    height: 55%;
+}
+
+.user-avatar-btn:hover .user-avatar {
+    border-color: var(--link-hover);
+}
+
+/* the name is only shown inside the phone drawer */
+.user-menu-name {
+    display: none;
+}
+
+/* desktop dropdown: small caption saying which account this is */
+.user-dropdown-name {
+    padding: 8px 16px 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--meta-text);
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   7. RESPONSIVE: NAVBAR + MODALS (phones)
+   ========================================================================== */
+
+/* ---- Modal overlay: scrolls when the modal is taller than the screen ----
+   "margin: auto" on the modal centers it, and falls back to top-aligned
+   (instead of being cut off) when there isn't enough room. */
+.auth-overlay {
+    padding: 16px;
+    height: 100vh;
+    height: 100dvh;           /* real visible height on phones (address bar aware) */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.auth-modal {
+    margin: auto;
+}
+
+/* Lock the page behind an open login window */
+body:has(.auth-overlay.active) {
+    overflow: hidden;
+}
+
+/* The floating theme button sits above the header's stacking context,
+   so hide it while the login window is open */
+body:has(.auth-overlay.active) .theme-toggle-btn {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---- Navbar: hamburger drawer on phones ----
+   The elements below are created by scripts/mobile-nav.js and are invisible on desktop. */
+.nav-toggle-btn,
+.nav-close-btn,
+.nav-backdrop,
+.nav-section-label {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    /* Header = only the logo + hamburger button */
+    body > header .header-top {
+        position: relative;
+        padding: 8px 0;
+        border-bottom: 0;
+    }
+
+    body > header .logo {
+        font-size: 1.7rem;
+        line-height: 1.2;
+    }
+
+    .nav-toggle-btn {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 42px;
+        height: 42px;
+        padding: 0 10px;
+        background: none;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .nav-toggle-btn span {
+        display: block;
+        height: 2px;
+        background: var(--text-color);
+        border-radius: 2px;
+    }
+
+    /* The nav itself becomes the drawer sliding in from the left */
+    header nav {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        display: block;
+        width: min(300px, 85vw);
+        padding: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background-color: var(--bg-color);
+        border-right: 1px solid var(--border-color);
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+        transform: translateX(-105%);
+        visibility: hidden;
+        transition: transform 0.25s ease, visibility 0s linear 0.25s, background-color 0.3s ease;
+        z-index: 10001;
+    }
+
+    header nav.open {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.25s ease, visibility 0s, background-color 0.3s ease;
+    }
+
+    .nav-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+        z-index: 10000;
+    }
+
+    .nav-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    body.nav-open {
+        overflow: hidden;
+    }
+
+    body.nav-open .theme-toggle-btn {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .nav-close-btn {
+        display: block;
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 40px;
+        height: 40px;
+        background: none;
+        border: none;
+        font-size: 1.8rem;
+        line-height: 1;
+        color: var(--meta-text);
+        cursor: pointer;
+        z-index: 2;
+    }
+
+    /* One column: user block first, then categories, then the other links.
+       .nav-right is dissolved (display: contents) so its children can be reordered. */
+    header nav .nav-container {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 0;
+        width: 100%;
+        max-width: none;
+        min-height: 100%;
+        padding: 0 0 24px;
+    }
+
+    header nav .nav-right {
+        display: contents;
+    }
+
+    /* 1) user block (profile picture / log in button) */
+    header nav #authWrapper {
+        order: 1;
+        display: block;
+        padding: 18px 56px 16px 20px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    header nav #authWrapper .login-trigger-btn {
+        width: 100%;
+        margin: 0;
+        padding: 10px;
+    }
+
+    /* in the drawer: picture + name side by side, name already shown there */
+    header nav .user-menu-name {
+        display: block;
+        font-size: 1rem;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    header nav .user-avatar {
+        width: 44px;
+        height: 44px;
+    }
+
+    header nav .user-dropdown-name {
+        display: none;
+    }
+
+    /* the user menu opens inline instead of floating */
+    header nav .user-dropdown-container {
+        display: block;
+    }
+
+    header nav .user-dropdown-menu {
+        position: static;
+        display: none;
+        min-width: 0;
+        margin-top: 10px;
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+        box-shadow: none;
+    }
+
+    header nav .user-dropdown-menu.open {
+        display: flex;
+    }
+
+    /* 2) article categories */
+    .nav-section-label {
+        display: block;
+        padding: 16px 20px 6px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: var(--meta-text);
+    }
+
+    .nav-section-label.categories {
+        order: 2;
+    }
+
+    header nav .nav-links {
+        order: 2;
+        flex-direction: column;
+        gap: 0;
+        width: 100%;
+    }
+
+    /* 3) everything else */
+    .nav-section-label.more {
+        order: 3;
+        margin-top: 12px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    header nav .nav-right .nav-extra-link {
+        order: 3;
+    }
+
+    header nav .nav-links a,
+    header nav .nav-right .nav-extra-link {
+        display: block;
+        padding: 12px 20px;
+        font-size: 0.9rem;
+        color: var(--text-color);
+    }
+
+    header nav .nav-links a:hover,
+    header nav .nav-right .nav-extra-link:hover {
+        background-color: var(--panel-bg);
+        color: var(--link-hover);
+    }
+}
+
+/* ---- Login window: more compact on phones ---- */
+@media (max-width: 600px) {
+    .auth-overlay {
+        padding: 12px;
+    }
+
+    .auth-modal {
+        padding: 22px 18px;
+    }
+
+    .close-modal-btn {
+        top: 6px;
+        right: 8px;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+    }
+
+    .auth-tabs {
+        margin-bottom: 16px;
+    }
+
+    .oauth-section {
+        margin-bottom: 12px;
+    }
+
+    .auth-divider {
+        margin: 16px 0;
+    }
+
+    .auth-form-group {
+        margin-bottom: 14px;
+    }
+
+    /* 16px stops iOS from zooming the page when an input is focused */
+    .auth-form-group input {
+        font-size: 16px;
+        padding: 11px 12px;
+    }
+
+    .google-auth-btn {
+        padding: 11px;
+    }
+
+    .user-dropdown-item {
+        padding: 12px 16px;
+    }
+}

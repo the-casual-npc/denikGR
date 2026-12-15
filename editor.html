@@ -82,7 +82,7 @@
 
     <main class="container">
     <!-- Mode Switcher Tabs -->
-    <div style="display: flex; justify-content: center; gap: 10px; margin-top: 30px; margin-bottom: -15px;">
+    <div class="editor-mode-tabs">
         <button id="modeBtnArticle" class="action-node-btn" style="border-bottom: 3px solid var(--text-color); font-weight: bold;" onclick="switchEditorMode('article')">📝 Nový Článek</button>
         <button id="modeBtnAnecdote" class="action-node-btn" style="font-weight: bold;" onclick="switchEditorMode('anecdote')">📷 Nová Anekdota</button>
         <button id="modeBtnManage" class="action-node-btn" style="font-weight: bold;" onclick="switchEditorMode('manage')">🗂️ Moje příspěvky</button>
@@ -131,7 +131,7 @@
             </div>
 
             <div class="form-group">
-                <label>Vybrat Hlavní Náhledový Obrázek</label>
+                <label>Náhledový Obrázek</label>
                 <input type="file" id="coverImageFile" accept="image/*" class="file-upload-input">
                 <div id="coverCurrentPreview" class="current-media-note" style="display:none;"></div>
             </div>
@@ -141,11 +141,11 @@
                 <input type="text" id="coverCaption" placeholder="Např. Pohled na pozůstatek plísňového komplexu...">
             </div>
 
-            <h3 class="modules-workspace-header">Obsahové Moduly Článku</h3>
+            <h3 class="modules-workspace-header">Obsah článku</h3>
             <div class="blocks-workspace" id="blocksWorkspace"></div>
 
             <div class="polished-control-panel">
-                <div class="panel-title">Vložit nový element na konec článku</div>
+                <div class="panel-title">Vložit na konec článku</div>
                 <div class="button-action-group">
                     <button type="button" class="action-node-btn type-p" onclick="createBlockNode('paragraph')">
                         <span>📝</span> Odstavec textu
@@ -216,13 +216,12 @@
                     <div id="anecdoteCurrentPreview" class="current-media-note" style="display:none;"></div>
             </div>
 
-            <h3 class="modules-workspace-header">Související články</h3>
             <div class="blocks-workspace" id="selectedArticlesWorkspace">
                 <!-- Selected items render dynamically here -->
             </div>
 
             <div class="polished-control-panel">
-                <div class="panel-title">Propojit s existujícími zprávami</div>
+                <div class="panel-title">Propojit s článkem</div>
                 <div class="button-action-group">
                     <button type="button" class="action-node-btn" onclick="openArticlesPopup()">
                         <span>🔗</span> Přidat související článek
@@ -374,7 +373,9 @@
         const db = firebase.firestore();
         const storage = firebase.storage();
     </script>
+    <script src="scripts/file-drop.js"></script>
     <script src="scripts/editor.js"></script>
     <script src="scripts/auth.js"></script>
+    <script src="scripts/mobile-nav.js"></script>
 </body>
 </html>

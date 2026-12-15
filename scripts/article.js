@@ -97,10 +97,13 @@ function renderArticleHTML(data) {
                 case "image":
                     const imgWrap = document.createElement('div');
                     imgWrap.classList.add('featured-image-container');
-                    imgWrap.innerHTML = `
-                        <img src="${block.url}" alt="Obrázek v článku">
-                        <div class="image-caption">${block.caption || ''}</div>
-                    `;
+                    const blockImg = document.createElement('img');
+                    blockImg.src = block.url;
+                    blockImg.alt = block.caption || 'Obrázek v článku';
+                    const blockCaption = document.createElement('div');
+                    blockCaption.className = 'image-caption';
+                    blockCaption.textContent = block.caption || '';
+                    imgWrap.append(blockImg, blockCaption);
                     contentDiv.appendChild(imgWrap);
                     break;
 
@@ -112,6 +115,8 @@ function renderArticleHTML(data) {
             }
         });
     }
+
+    markArticleImagesZoomable();
 }
 
 // 4. Fetch random recommendations while hiding the active viewer element code loop
@@ -328,10 +333,11 @@ function ensureLightbox() {
     return lightbox;
 }
 
-function openMediaFullscreen(mediaUrl, mediaType) {
+function openMediaFullscreen(mediaUrl, mediaType, caption) {
     const lightbox = ensureLightbox();
     const container = document.getElementById('lightboxContentTarget');
     container.innerHTML = '';
+    container.classList.toggle('has-caption', !!caption);
 
     const media = document.createElement(mediaType === 'video' ? 'video' : 'img');
     media.src = mediaUrl;
@@ -343,8 +349,51 @@ function openMediaFullscreen(mediaUrl, mediaType) {
     }
     container.appendChild(media);
 
+    // Description under the picture (article images)
+    if (caption) {
+        const captionEl = document.createElement('div');
+        captionEl.className = 'lightbox-caption';
+        captionEl.textContent = caption;
+        container.appendChild(captionEl);
+    }
+
     lightbox.classList.add('active');
 }
+
+// ---- Clicking an image in the article (cover + image modules) opens it in the lightbox ----
+function markArticleImagesZoomable() {
+    document.querySelectorAll('.article-body .featured-image-container img').forEach((img) => {
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-label', 'Zvětšit obrázek');
+    });
+}
+
+function openArticleImage(img) {
+    const wrap = img.closest('.featured-image-container');
+    const captionEl = wrap && wrap.querySelector('.image-caption');
+    const caption = captionEl ? captionEl.textContent.trim() : '';
+    openMediaFullscreen(img.currentSrc || img.src, 'image', caption);
+}
+
+(function setupArticleImageZoom() {
+    const articleBody = document.querySelector('.article-body');
+    if (!articleBody) return;
+
+    articleBody.addEventListener('click', (e) => {
+        const img = e.target.closest('.featured-image-container img');
+        if (img && img.getAttribute('src')) openArticleImage(img);
+    });
+
+    articleBody.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const img = e.target.closest && e.target.closest('.featured-image-container img');
+        if (img && img.getAttribute('src')) {
+            e.preventDefault();
+            openArticleImage(img);
+        }
+    });
+})();
 
 // ==========================================================================
 // STICKY SIDEBAR

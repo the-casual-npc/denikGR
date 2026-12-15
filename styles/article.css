@@ -646,3 +646,141 @@ footer {
     color: var(--meta-text);
     line-height: 1.4;
 }
+
+/* ==========================================================================
+   11. IMAGE ZOOM + LIGHTBOX CAPTION
+   ========================================================================== */
+.featured-image-container img {
+    cursor: zoom-in;
+}
+
+/* Lightbox: picture with its description underneath */
+.lightbox-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.lightbox-content.has-caption img {
+    max-height: calc(85vh - 100px);
+    max-height: calc(85dvh - 100px);
+}
+
+.lightbox-caption {
+    max-width: min(90vw, 800px);
+    max-height: 80px;
+    overflow-y: auto;
+    color: #fff;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    text-align: center;
+}
+
+/* ==========================================================================
+   12. RESPONSIVE (phones)
+   ========================================================================== */
+body {
+    min-height: 100vh;
+    min-height: 100dvh;   /* real visible height on phones */
+}
+
+.lightbox-overlay {
+    height: 100vh;
+    height: 100dvh;
+}
+
+body:has(.lightbox-overlay.active) {
+    overflow: hidden;
+}
+
+.content p,
+.content blockquote {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+    /* The article spans the whole screen width */
+    #articleWorkspace {
+        padding: 0;
+        margin-top: 12px;
+    }
+
+    .breadcrumb-row {
+        padding: 0 14px;
+    }
+
+    .breadcrumbs {
+        margin-top: 0;
+    }
+
+    .article-grid {
+        gap: 24px;
+        margin-top: 12px;
+        margin-bottom: 40px;
+    }
+
+    .article-body {
+        min-width: 0;
+        padding: 16px 14px;
+        border-left: 0;
+        border-right: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .article-title {
+        font-size: 1.9rem;
+    }
+
+    /* Sidebar widgets keep a small margin from the screen edge */
+    aside {
+        padding: 0 12px;
+    }
+
+    /* Lightbox: whole screen, easy-to-hit close button */
+    .lightbox-content {
+        max-width: 96vw;
+    }
+
+    .lightbox-content img,
+    .lightbox-content video {
+        max-width: 96vw;
+        max-height: 80vh;
+        max-height: 80dvh;
+    }
+
+    .lightbox-content.has-caption img {
+        max-height: calc(80dvh - 90px);
+    }
+
+    .lightbox-caption {
+        max-width: 92vw;
+    }
+
+    .lightbox-close {
+        top: max(10px, env(safe-area-inset-top));
+        right: 10px;
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        line-height: 1;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 50%;
+    }
+
+    .theme-toggle-btn {
+        width: 40px;
+        height: 40px;
+        bottom: 12px;
+        right: 12px;
+        font-size: 1.05rem;
+    }
+
+    footer {
+        padding: 28px 0 64px;
+    }
+}

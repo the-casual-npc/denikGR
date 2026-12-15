@@ -955,3 +955,588 @@ nav a:hover {
     font-size: 0.85rem;
     color: var(--meta-text);
 }
+
+/* ==========================================================================
+   15. RESPONSIVE: PHONE LAYOUT
+   ========================================================================== */
+
+/* Mode switcher row (moved here from the inline style in editor.html) */
+.editor-mode-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 30px;
+    margin-bottom: -15px;
+}
+
+/* 100vh is taller than the visible screen on phones, which made short pages
+   (the anecdote editor) scrollable past the footer. dvh = real visible height. */
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* Popups: scrollable overlay, modal centered or top-aligned if too tall,
+   page behind it locked. (Fixes the 20px upward offset too.) */
+.custom-popup-overlay {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.custom-popup-overlay .auth-modal {
+    margin: auto;
+    transform: none;
+}
+
+body:has(.custom-popup-overlay[style*="flex"]) {
+    overflow: hidden;
+}
+
+@media (hover: none) {
+    .action-node-btn:hover,
+    .popup-article-row:hover {
+        transform: none;
+    }
+}
+
+@media (max-width: 700px) {
+
+    /* ---- Header: compact ---- */
+    body > header {
+        padding: 0;
+    }
+
+    /* ---- Editor body spans the whole screen ---- */
+    main.container {
+        padding: 0;
+    }
+
+    .editor-mode-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin: 12px 10px 0;
+    }
+
+    /* emoji above the label so three tabs fit next to each other */
+    .editor-mode-tabs .action-node-btn {
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 8px 4px;
+        font-size: 0.72rem;
+        line-height: 1.2;
+        text-align: center;
+    }
+
+    #articleWorkspaceContainer,
+    #anecdoteWorkspaceContainer,
+    #manageWorkspaceContainer {
+        max-width: none;
+        margin: 12px 0 0;
+        padding: 16px 12px 20px;
+        border-left: 0;
+        border-right: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .editor-container h2 {
+        font-size: 1.3rem;
+    }
+
+    .editor-sub-notice {
+        font-size: 0.8rem;
+        margin-bottom: 14px;
+    }
+
+    /* ---- Form fields ---- */
+    .form-group {
+        margin-bottom: 14px;
+    }
+
+    .form-group label {
+        font-size: 0.75rem;
+        margin-bottom: 5px;
+    }
+
+    /* 16px stops iOS from zooming the page when a field is focused */
+    .form-group input[type="text"],
+    .form-group input[type="password"] {
+        height: 40px;
+        padding: 8px 10px;
+        font-size: 16px;
+    }
+
+    .form-group input[type="file"] {
+        width: 100%;
+        max-width: 100%;
+        font-size: 0.85rem;
+    }
+
+    .file-upload-input {
+        padding: 8px;
+    }
+
+    .category-radio-group {
+        gap: 6px;
+    }
+
+    .category-radio-group .category-pill {
+        flex: 1 1 calc(33.333% - 6px);
+    }
+
+    .category-pill span {
+        height: 36px;
+        font-size: 0.8rem;
+    }
+
+    .draft-notice {
+        padding: 8px 10px;
+        margin-bottom: 14px;
+        font-size: 0.8rem;
+    }
+
+    /* ---- Modules ---- */
+    .modules-workspace-header {
+        margin-top: 20px;
+    }
+
+    .blocks-workspace {
+        margin: 14px 0;
+        padding-top: 14px;
+    }
+
+    /* extra bottom padding = room for the remove button */
+    .block-item {
+        padding: 12px 12px 54px;
+        margin-bottom: 14px;
+        border-left-width: 4px;
+    }
+
+    .block-item .block-meta {
+        gap: 8px;
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+    }
+
+    .block-item .block-type-badge {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* arrows next to each other */
+    .block-item .block-actions {
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .move-block-btn {
+        width: 38px;
+        height: 32px;
+        font-size: 0.8rem;
+    }
+
+    /* remove button pinned to the bottom of the module, full width */
+    .block-item .remove-block-btn {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        padding: 8px;
+        font-size: 0.8rem;
+        text-align: center;
+    }
+
+    .block-item textarea,
+    .block-item input[type="text"] {
+        padding: 10px;
+        font-size: 16px;
+    }
+
+    .block-item textarea {
+        min-height: 90px;
+    }
+
+    /* ---- Control panels ---- */
+    .polished-control-panel {
+        padding: 14px 12px;
+        margin-bottom: 22px;
+    }
+
+    .polished-control-panel .panel-title {
+        margin-bottom: 10px;
+        font-size: 0.75rem;
+    }
+
+    .button-action-group {
+        gap: 8px;
+    }
+
+    .button-action-group .action-node-btn {
+        flex: 1 1 calc(50% - 4px);
+        justify-content: center;
+        padding: 10px 8px;
+        font-size: 0.8rem;
+    }
+
+    .submit-btn {
+        padding: 14px;
+        font-size: 0.95rem;
+    }
+
+    /* ---- "Propojení": title and button share one row ---- */
+    .relations-grid {
+        gap: 12px;
+        margin: 8px 0 24px;
+        padding-top: 14px;
+    }
+
+    .relations-list {
+        margin-bottom: 8px;
+    }
+
+    .relations-col .polished-control-panel {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 0;
+        margin: 0;
+        padding: 10px 12px;
+        text-align: left;
+    }
+
+    .relations-col .polished-control-panel .panel-title {
+        margin: 0;
+    }
+
+    /* all three buttons: same width, reaching at least to the middle of the screen */
+    .relations-col .button-action-group {
+        flex: 0 0 calc(50vw + 10px);
+        max-width: 62%;
+    }
+
+    .relations-col .button-action-group .action-node-btn {
+        flex: 1 1 100%;
+        width: 100%;
+        padding: 8px 6px;
+    }
+
+    .relations-col .selected-relation-block {
+        margin-bottom: 8px;
+        padding: 8px 10px;
+    }
+
+    /* ---- "Moje příspěvky" ---- */
+    .manage-grid {
+        gap: 20px;
+    }
+
+    .manage-row {
+        gap: 10px;
+        padding: 6px 8px;
+    }
+
+    .manage-row-thumb {
+        width: 40px;
+        height: 40px;
+    }
+
+    .manage-btn {
+        padding: 6px 10px;
+    }
+
+    /* ---- Popups (link anecdotes / people / banners / articles) ----
+       !important is needed because the sizes are set inline in editor.html */
+    .custom-popup-overlay {
+        padding: 10px;
+    }
+
+    .custom-popup-overlay .auth-modal {
+        width: 100% !important;
+        max-width: none !important;
+        max-height: calc(100vh - 20px) !important;
+        max-height: calc(100dvh - 20px) !important;
+        padding: 14px 12px !important;
+    }
+
+    .custom-popup-overlay .auth-modal h3 {
+        font-size: 0.95rem !important;
+    }
+
+    .custom-popup-overlay .close-modal-btn {
+        font-size: 2rem;
+        padding: 0 8px;
+    }
+
+    .popup-article-row {
+        gap: 10px;
+        padding: 8px;
+    }
+
+    .popup-row-thumb {
+        width: 44px;
+        height: 44px;
+    }
+
+    .popup-banner-thumb {
+        width: 70px;
+        height: 44px;
+    }
+
+    .popup-row-title {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .popup-row-badge {
+        flex-shrink: 0;
+    }
+
+    /* ---- Theme button / footer ---- */
+    .theme-toggle-btn {
+        width: 40px;
+        height: 40px;
+        bottom: 12px;
+        right: 12px;
+        font-size: 1.05rem;
+    }
+
+    footer {
+        padding: 28px 0 64px;
+    }
+}
+
+
+/* ==========================================================================
+   16. FILE DROP ZONES (created by scripts/file-drop.js)
+   The real <input type="file"> stays inside, invisible and covering the whole zone.
+   ========================================================================== */
+.file-drop {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 92px;
+    padding: 14px;
+    margin-bottom: 10px;
+    background: var(--panel-bg);
+    border: 2px dashed var(--border-color);
+    border-radius: 8px;
+    color: var(--meta-text);
+    text-align: center;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group > .file-drop {
+    margin-bottom: 0;
+}
+
+.file-drop:hover,
+.file-drop.is-dragover {
+    border-color: var(--link-hover);
+}
+
+.file-drop.is-dragover {
+    background: var(--bg-color);
+    box-shadow: 0 0 0 4px rgba(0, 102, 204, 0.15);
+}
+
+.file-drop:focus-within {
+    border-color: var(--text-color);
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.15);
+}
+
+.file-drop.has-error {
+    border-color: #e04a4a;
+}
+
+/* The real input: invisible, covers the whole zone, so clicking and native
+   dropping work. !important beats any leftover inline styles. */
+.file-drop input[type="file"] {
+    position: absolute !important;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.file-drop input[type="file"]::file-selector-button {
+    cursor: pointer;
+}
+
+/* Empty state */
+.file-drop-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+}
+
+.file-drop-icon {
+    display: flex;
+    color: var(--meta-text);
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.file-drop:hover .file-drop-icon,
+.file-drop.is-dragover .file-drop-icon {
+    color: var(--link-hover);
+    transform: translateY(-2px);
+}
+
+.file-drop-text {
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.file-drop-text strong {
+    color: var(--text-color);
+}
+
+.file-drop-accept {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.8;
+}
+
+.file-drop-accept:empty {
+    display: none;
+}
+
+/* "Drag here" on mouse devices, "tap" on touch screens */
+.fd-touch { display: none; }
+
+@media (hover: none) {
+    .fd-desktop { display: none; }
+    .fd-touch { display: inline; }
+}
+
+/* Chosen file: preview + name + remove button */
+.file-drop-chosen {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    pointer-events: none;
+}
+
+.file-drop.has-file .file-drop-empty {
+    display: none;
+}
+
+.file-drop.has-file .file-drop-chosen {
+    display: flex;
+}
+
+.file-drop.has-file {
+    min-height: 0;
+    border-style: solid;
+}
+
+.file-drop-preview {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #000;
+    color: #fff;
+    font-size: 1.4rem;
+}
+
+.file-drop-preview img,
+.file-drop-preview video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.file-drop-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.file-drop-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-drop-meta {
+    font-size: 0.75rem;
+    color: var(--meta-text);
+}
+
+/* Sits above the invisible input so it can be clicked */
+.file-drop-clear {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-color);
+    color: #ff4d4d;
+    border: 1px solid #ffccd0;
+    border-radius: 6px;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.file-drop-clear:hover {
+    background: #ff4d4d;
+    color: #fff;
+    border-color: #ff4d4d;
+}
+
+.file-drop-error {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e04a4a;
+    pointer-events: none;
+}
+
+.file-drop-error:empty {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .file-drop {
+        min-height: 76px;
+        padding: 10px;
+    }
+}
+
+/* ==========================================================================
+   17. ANECDOTE EDITOR: no divider between the file input and the linked article
+   ========================================================================== */
+#selectedArticlesWorkspace {
+    margin: 0;
+    padding-top: 0;
+    border-top: 0;
+}

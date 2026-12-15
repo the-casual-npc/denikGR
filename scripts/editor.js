@@ -724,7 +724,7 @@ function createBlockNode(type, data) {
                 <span class="block-type-badge">📷 Obrázek z terénu</span>
                 <button type="button" class="remove-block-btn" onclick="deleteBlockNode('${uniqueId}')">Odstranit</button>
             </div>
-            <input type="file" accept="image/*" required class="file-field" style="display:block; width:100%; margin-bottom:10px; background:#f0f2f5; padding:8px; border-radius:4px; box-sizing:border-box;">
+            <input type="file" accept="image/*" required class="file-field">
             <input type="text" placeholder="Popisek pod obrázek (např. Pohled z okna radnice)" class="caption-field">
         `;
     } else if (type === 'blockquote') {
@@ -1493,6 +1493,7 @@ function setInputFile(input, file, key) {
         const transfer = new DataTransfer();
         transfer.items.add(file);
         input.files = transfer.files;
+        input.dispatchEvent(new CustomEvent('file-input-sync')); // lets the drop zone (file-drop.js) redraw
 
         const restored = input.files[0];
         if (restored && key) {

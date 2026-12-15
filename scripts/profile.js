@@ -614,9 +614,8 @@ byId('profileForm').addEventListener('submit', async (e) => {
         closeModal('editModal');
         renderProfile();
 
-        // Keep the name in the navbar in sync without a reload
-        const menuBtn = byId('userMenuBtn');
-        if (menuBtn) menuBtn.textContent = `${nickname} ▾`;
+        // Keep the picture and name in the navbar in sync without a reload (defined in auth.js)
+        if (typeof updateUserMenuButton === 'function') updateUserMenuButton(newUrl, nickname);
 
         showStatus('Profil byl uložen.');
 
